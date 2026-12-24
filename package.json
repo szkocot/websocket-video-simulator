@@ -1,0 +1,12 @@
+{
+  "name": "websocket-video-simulator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bounded WebSocket H.264 video source for browser and LAN experiments",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": { "websocket-video-simulator": "./src/cli.mjs" },
+  "scripts": { "start": "node src/cli.mjs", "test": "node --test" },
+  "license": "MIT",
+  "dependencies": { "ws": "8.23.4" }
+}
