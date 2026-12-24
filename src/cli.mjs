@@ -11,6 +11,7 @@ Usage: node src/cli.mjs --origin <exact-origin> [options]
 
   --origin <URL>       Allowed HTTP(S) page origin, repeatable; required
   --bind <IPv4>        Local bind address (default 127.0.0.1); private IPv4 only
+  --host-alias <name.local>  Accept this exact Host alias, repeatable; no DNS advertisement
   --peer <IPv4>        Allowed LAN peer, repeatable; required for a LAN bind
   --port <number>      Listening port (default 47803; 0 chooses a free port)
   --mode raw|tinkerglass  Raw H.264 (default) or experimental Screen Cast v5 records
@@ -26,7 +27,7 @@ Usage: node src/cli.mjs --origin <exact-origin> [options]
 `;
 try {
   const values=parseArgs({options:{
-    origin:{type:'string',multiple:true},peer:{type:'string',multiple:true},help:{type:'boolean',short:'h'},
+    origin:{type:'string',multiple:true},'host-alias':{type:'string',multiple:true},peer:{type:'string',multiple:true},help:{type:'boolean',short:'h'},
     ...Object.fromEntries(['bind','port','mode','size','fps','bitrate','clip-seconds','input','clients','duration'].map(k=>[k,{type:'string'}]))
   }}).values;
   if(values.help){console.log(help.trim());}

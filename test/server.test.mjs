@@ -94,3 +94,19 @@ test('TinkerGlass-compatible PING/PONG and interval STAT have expected fields',a
   assert.equal(stat.readUInt32BE(28),0);
   a.send(rec('QUIT'));await once(a,'close');
 });
+
+test('hostname Host alias must be explicitly configured and match a single .local name',async t=>{
+  assert.throws(()=>configure({origin:[origin],'host-alias':['example.com']}),/host alias/i);
+  assert.throws(()=>configure({origin:[origin],'host-alias':['synthetic-peer.local:1234']}),/host alias/i);
+  const options=configure({origin:[origin],mode:'raw',port:'0','host-alias':['synthetic-peer.local']});
+  const f=await openSimulator(options,fixtures,{log:()=>{}});
+  t.after(()=>f.close());
+  const port=new URL(f.url).port;
+  const [err]=await once(connect(f,origin,f.protocol,{Host:'other-peer.local:'+port}),'error');
+  assert.match(err.message,/403/);
+  const client=connect(f,origin,f.protocol,{Host:'synthetic-peer.local:'+port});
+  await once(client,'open');
+  const [frame]=await once(client,'message');
+  assert.deepEqual(frame,first);
+  client.close();await once(client,'close');
+});

@@ -79,6 +79,8 @@ npm start -- --bind 192.168.10.2 --peer 192.168.10.3 --port 0 \
   --origin https://viewer.example --mode tinkerglass --size 1920x1080 --fps 30
 ```
 
+If the machine already has an explicitly known mDNS hostname, add `--host-alias synthetic-peer.local` to accept that exact Host header on the same bound port. No mDNS advertisement or discovery is performed; the browser/OS must resolve that existing hostname. The IP-only Host policy remains the default.
+
 This does not expose a WebSocket listener on all interfaces. Up to 16 exact origins and peers can be specified by repeating their flags. The default one concurrent client may be increased to at most four. The session lifetime is bounded (1–300 seconds) and a slow consumer is disconnected rather than queued indefinitely. No compression, remote file selection, device discovery or forwarding is performed. **Plain ws is not encrypted. IP and Origin allowlists are not authentication or protection against a hostile LAN.** Use isolated trusted test networks only; do not expose this service to the internet or use it for sensitive video. An HTTPS page's browser may request local-network access. Respect denial and do not weaken browser security settings.
 
 ## Protocols

@@ -24,13 +24,16 @@ export function configure(args) {
   }
   if(!origins.size) throw Error('Specify at least one exact --origin. Nothing is allowed by default.');
   if(origins.size>16||peers.size>16) throw Error('At most 16 origins and 16 peers.');
+  const hostAliases=new Set(args['host-alias']??[]);
+  if(hostAliases.size>16 || [...hostAliases].some(name=>!(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.local$/.test(name))))
+    throw Error('Each host alias must be an explicit lower-case, single-label .local hostname (at most 16).');
   const mode=args.mode??'raw';
   if(!['raw','tinkerglass'].includes(mode)) throw Error('Mode must be raw or tinkerglass.');
   const m=/^(\d+)x(\d+)$/.exec(args.size??'1280x720');
   if(!m) throw Error('Size must be WIDTHxHEIGHT.');
   const width=number(m[1],0,16,1920,'Width'),height=number(m[2],0,16,1080,'Height');
   if(width%2||height%2) throw Error('Even dimensions are required for YUV420.');
-  return {bind,peers,origins,mode,width,height,port:number(args.port,47803,0,65535,'Port'),
+  return {bind,peers,origins,hostAliases,mode,width,height,port:number(args.port,47803,0,65535,'Port'),
     fps:number(args.fps,30,1,60,'FPS'),clients:number(args.clients,1,1,4,'Clients'),
     duration:number(args.duration,120,1,300,'Session seconds'),
     clipSeconds:number(args['clip-seconds'],4,1,8,'Clip seconds'),
@@ -61,6 +64,7 @@ export async function openSimulator(options,frames,{log=console.log}={}) {
   const sockets=new Map();
   const stats={accepted:0,frames:0,bytes:0,quits:0,slowClients:0};
   let host='';
+  const allowedHosts=new Set();
   http.maxConnections=options.clients+8;
   http.on('connection',s=>{
     const timeout=setTimeout(()=>s.destroy(),3000);
@@ -69,7 +73,7 @@ export async function openSimulator(options,frames,{log=console.log}={}) {
   });
   http.on('upgrade',(req,socket,head)=>{
     const reject=status=>socket.end('HTTP/1.1 '+status+'\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
-    if(req.method!=='GET'||req.url!==path||req.headers.host!==host||!options.peers.has(req.socket.remoteAddress)||
+    if(req.method!=='GET'||req.url!==path||!allowedHosts.has(req.headers.host)||!options.peers.has(req.socket.remoteAddress)||
        !options.origins.has(req.headers.origin)||req.headers['sec-websocket-protocol']!==protocol) {
       reject('403 Forbidden'); return;
     }
@@ -142,6 +146,8 @@ export async function openSimulator(options,frames,{log=console.log}={}) {
   });
   await new Promise((ok,fail)=>{http.once('error',fail);http.listen(options.port,options.bind,ok);});
   host=options.bind+':'+http.address().port;
+  allowedHosts.add(host);
+  for(const name of options.hostAliases) allowedHosts.add(name+':'+http.address().port);
   return {url:'ws://'+host+path,protocol,stats,async close(){
     for(const ws of wss.clients)ws.terminate();
     for(const [s,timer] of sockets){clearTimeout(timer);s.destroy();}
